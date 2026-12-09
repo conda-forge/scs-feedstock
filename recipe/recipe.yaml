@@ -1,6 +1,6 @@
 context:
   version: "3.3.2"
-  build_number: 1
+  build_number: 2
   # strip netlib constraint because we're overriding blas_impl here
   blas_pin_no_impl: "${{ (libblas | split(' '))[0] if libblas else '*' }}"
 
@@ -9,15 +9,10 @@ package:
   version: ${{ version }}
 
 source:
-  - url: https://github.com/bodono/scs-python/archive/refs/tags/${{ version }}.tar.gz
-    sha256: 740e334ff0ee0374e084488ceb7905d93127fdeb25a69c6ad819879ff0b6b421
-  # include submodule (not in github tarball due to dear-github/dear-github#214)
-  - git: https://github.com/cvxgrp/scs.git
-    rev: cc244ebc4bff620e2e228e99a4e2e24ab12f9e3b
-    target_directory: scs_source
-  - git: https://github.com/python/pythoncapi-compat.git
-    rev: fde4d3457d7c1e6f7d09afeae5afd2218fbb2cae
-    target_directory: scs/pythoncapi-compat
+  # the PyPI sdist bundles scs-python, the SCS core (scs_source) and pythoncapi-compat at the
+  # commits pinned by scs-python's tag, so there is no second source to keep in step
+  url: https://pypi.org/packages/source/s/scs/scs-${{ version }}.tar.gz
+  sha256: 418c3e41beadb13151ea642e170083efbd562acca2ed63fb745add789331be3f
 
 build:
   number: ${{ build_number }}
@@ -83,6 +78,16 @@ tests:
         - if: blas_impl == "mkl"
           then:
             - scs._scs_mkl
+  - script:
+      interpreter: python
+      content:
+        # scs.__version__ is the bundled SCS C core's version: it must match the package
+        # (compared on the base version for a .postN release of the Python wrapper)
+        - import re
+        - import scs
+        - 'expected = re.sub(r"\.post\d+$", "", "${{ version }}")'
+        - 'print(f"scs.__version__ = {scs.__version__}, expected {expected}")'
+        - 'assert scs.__version__ == expected, f"SCS core is {scs.__version__}, expected {expected}"'
   - requirements:
       run:
         - pytest
@@ -94,12 +99,13 @@ tests:
       content:
         - import os
         - import pytest
+        - import sys
         - 'tests_to_skip = "_not_a_real_test"'
         # MKL 2026.2 doesn't guarantee exact reproducibility, c.f.
         # https://github.com/conda-forge/intel_repack-feedstock/issues/149
         - if: win
           then: 'tests_to_skip += " or test_two_instances_same_problem_identical_result"'
-        - 'pytest.main(["test/", "-v", "-k", f"not ({tests_to_skip})"])'
+        - 'sys.exit(pytest.main(["test/", "-v", "-k", f"not ({tests_to_skip})"]))'
 
 about:
   homepage: https://github.com/bodono/scs-python
