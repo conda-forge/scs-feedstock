@@ -1,6 +1,6 @@
 context:
-  version: "3.3.2"
-  build_number: 2
+  version: "3.4.0"
+  build_number: 0
   # strip netlib constraint because we're overriding blas_impl here
   blas_pin_no_impl: "${{ (libblas | split(' '))[0] if libblas else '*' }}"
 
@@ -12,7 +12,7 @@ source:
   # the PyPI sdist bundles scs-python, the SCS core (scs_source) and pythoncapi-compat at the
   # commits pinned by scs-python's tag, so there is no second source to keep in step
   url: https://pypi.org/packages/source/s/scs/scs-${{ version }}.tar.gz
-  sha256: 418c3e41beadb13151ea642e170083efbd562acca2ed63fb745add789331be3f
+  sha256: 83485340d17cd303c0650e4293a4e61885f8a4b38b706c16312c2fa7ba506ef9
 
 build:
   number: ${{ build_number }}
@@ -43,7 +43,7 @@ requirements:
         - cross-python_${{ target_platform }}
         - numpy
         - meson-python
-    - pkg-config
+    - pkgconf
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
   host:
