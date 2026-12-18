@@ -43,7 +43,7 @@ requirements:
         - cross-python_${{ target_platform }}
         - numpy
         - meson-python
-    - pkg-config
+    - pkgconf
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
   host:
